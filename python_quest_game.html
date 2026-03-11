@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Quest</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap');
+:root{
+  --bg:#060b14;--panel:#0d1826;--panel2:#0a1520;
+  --accent:#00d4ff;--accent2:#ff6b35;--green:#00ff88;
+  --yellow:#ffd700;--red:#ff4757;--white:#e8f4ff;
+  --muted:#4a7090;--purple:#9b59ff;--pink:#ff2d78;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--white);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden}
+#stars{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden}
+.star{position:absolute;background:white;border-radius:50%;animation:twinkle linear infinite}
+@keyframes twinkle{0%,100%{opacity:.12}50%{opacity:.85}}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.022) 1px,transparent 1px);background-size:55px 55px;z-index:0;pointer-events:none}
+.screen{position:relative;z-index:1;display:none;min-height:100vh}
+.screen.active{display:flex;flex-direction:column}
+
+/* ══ MENU ══ */
+#screen-menu{align-items:center;justify-content:center;padding:2rem}
+.title-glow{font-family:'Orbitron',monospace;font-size:clamp(2.2rem,5.5vw,4.8rem);font-weight:900;text-align:center;background:linear-gradient(135deg,var(--accent),var(--green),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 28px rgba(0,212,255,.5));animation:gpulse 3s ease-in-out infinite;line-height:1.1}
+@keyframes gpulse{0%,100%{filter:drop-shadow(0 0 18px rgba(0,212,255,.4))}50%{filter:drop-shadow(0 0 45px rgba(0,212,255,.9))}}
+.subtitle{text-align:center;color:var(--muted);font-size:1rem;margin:.8rem 0 2.5rem;letter-spacing:3px;text-transform:uppercase}
+.level-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:.9rem;width:100%;max-width:1100px;margin:0 auto}
+.level-card{background:var(--panel);border:1px solid rgba(0,212,255,.13);border-radius:12px;padding:1.1rem;cursor:pointer;transition:all .28s;position:relative;overflow:hidden}
+.level-card::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,212,255,.08),transparent);transition:.45s}
+.level-card:hover::before{left:100%}
+.level-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 10px 28px rgba(0,212,255,.18)}
+.level-card.solved{border-color:var(--green);background:rgba(0,255,136,.04)}
+.level-num{font-family:'Orbitron',monospace;font-size:.72rem;color:var(--accent);margin-bottom:.35rem;letter-spacing:2px}
+.level-title{font-size:.92rem;font-weight:600;margin-bottom:.45rem;color:var(--white)}
+.level-tag{font-size:.68rem;padding:.18rem .45rem;border-radius:4px;display:inline-block;font-family:'JetBrains Mono',monospace}
+.tag-while{background:rgba(0,212,255,.14);color:var(--accent)}.tag-fib{background:rgba(0,255,136,.14);color:var(--green)}
+.tag-greedy{background:rgba(255,215,0,.14);color:var(--yellow)}.tag-bfs{background:rgba(255,107,53,.14);color:var(--accent2)}
+.check-icon{position:absolute;top:.75rem;right:.75rem;font-size:1.1rem;color:var(--green)}
+.progress-wrap{width:100%;max-width:1100px;margin:0 auto 1.8rem}
+.progress-label{display:flex;justify-content:space-between;margin-bottom:.35rem;font-size:.82rem;color:var(--muted)}
+.progress-bar-outer{background:var(--panel);border-radius:50px;height:7px;overflow:hidden;border:1px solid rgba(0,212,255,.09)}
+.progress-bar-inner{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:50px;transition:width .8s ease;box-shadow:0 0 9px rgba(0,212,255,.45)}
+
+/* ══ GAME ══ */
+#screen-game{flex-direction:column;padding:0}
+.game-header{background:var(--panel);border-bottom:1px solid rgba(0,212,255,.13);padding:.65rem 1.3rem;display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
+.back-btn{background:none;border:1px solid var(--muted);color:var(--muted);padding:.32rem .7rem;border-radius:6px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:.76rem;transition:all .2s}
+.back-btn:hover{border-color:var(--accent);color:var(--accent)}
+.task-badge{font-family:'Orbitron',monospace;font-size:.7rem;color:var(--accent);letter-spacing:2px}
+.task-title-h{font-size:.95rem;font-weight:600;flex:1}
+.lives{display:flex;gap:.2rem;font-size:1.1rem;cursor:pointer;transition:transform .15s}
+.lives:hover{transform:scale(1.1)}
+.game-body{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:calc(100vh - 56px)}
+@media(max-width:860px){.game-body{grid-template-columns:1fr}}
+.task-panel{background:var(--panel2);border-right:1px solid rgba(0,212,255,.09);padding:1.2rem;overflow-y:auto;display:flex;flex-direction:column;gap:.85rem}
+.section-label{font-size:.65rem;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+.task-desc-box{background:var(--panel);border:1px solid rgba(0,212,255,.09);border-radius:8px;padding:.85rem;font-size:.87rem;line-height:1.72;color:var(--white);white-space:pre-wrap}
+.io-examples{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+.io-box{background:#050d18;border:1px solid rgba(0,212,255,.07);border-radius:8px;padding:.7rem}
+.io-box .label{font-size:.62rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:.4rem}
+.io-box.input-box .label{color:var(--accent)}.io-box.output-box .label{color:var(--green)}
+.io-box pre{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--white);white-space:pre-wrap}
+.hint-btn{background:none;border:1px dashed var(--yellow);color:var(--yellow);padding:.4rem .85rem;border-radius:6px;cursor:pointer;font-size:.76rem;transition:all .2s;font-family:'JetBrains Mono',monospace;align-self:flex-start}
+.hint-btn:hover{background:rgba(255,215,0,.09)}
+.hint-box{display:none;background:rgba(255,215,0,.04);border:1px solid rgba(255,215,0,.18);border-radius:8px;padding:.85rem;font-size:.83rem;line-height:1.72;color:#fff8dc}
+.hint-box.show{display:block}
+
+/* Code panel */
+.code-panel{display:flex;flex-direction:column;background:var(--bg)}
+.editor-header{background:var(--panel);padding:.5rem .85rem;display:flex;align-items:center;gap:.7rem;border-bottom:1px solid rgba(0,212,255,.09)}
+.editor-dots{display:flex;gap:.35rem}
+.dot{width:10px;height:10px;border-radius:50%}
+.dot-r{background:#ff5f57}.dot-y{background:#ffbd2e}.dot-g{background:#28ca41}
+.file-name{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);flex:1}
+
+/* Voice button in editor header */
+.voice-btn{background:none;border:1px solid rgba(155,89,255,.4);color:var(--purple);padding:.28rem .7rem;border-radius:20px;cursor:pointer;font-size:.72rem;font-family:'JetBrains Mono',monospace;transition:all .2s;display:flex;align-items:center;gap:.35rem;white-space:nowrap}
+.voice-btn:hover{border-color:var(--purple);background:rgba(155,89,255,.1)}
+.voice-btn.listening{border-color:var(--pink);color:var(--pink);background:rgba(255,45,120,.08);animation:voicePulse 1s ease-in-out infinite}
+@keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(255,45,120,.4)}50%{box-shadow:0 0 0 6px rgba(255,45,120,0)}}
+.mic-dot{width:7px;height:7px;background:currentColor;border-radius:50%}
+.voice-btn.listening .mic-dot{animation:blink .6s ease infinite alternate}
+@keyframes blink{from{opacity:1}to{opacity:.2}}
+
+#code-editor{flex:1;background:#020810;color:#b3ffcb;font-family:'JetBrains Mono',monospace;font-size:.87rem;line-height:1.65;padding:1.1rem;border:none;resize:none;outline:none;caret-color:var(--accent);min-height:280px;tab-size:4}
+#code-editor::selection{background:rgba(0,212,255,.18)}
+
+/* Voice status bar */
+.voice-status{display:none;background:rgba(155,89,255,.08);border-top:1px solid rgba(155,89,255,.2);padding:.4rem 1rem;font-size:.75rem;color:var(--purple);font-family:'JetBrains Mono',monospace;align-items:center;gap:.5rem}
+.voice-status.show{display:flex}
+.voice-transcript{color:var(--white);font-style:italic;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.run-row{padding:.7rem .85rem;background:var(--panel2);border-top:1px solid rgba(0,212,255,.09);display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+.run-btn{background:linear-gradient(135deg,var(--accent),#0099bb);color:var(--bg);border:none;padding:.5rem 1.3rem;border-radius:8px;cursor:pointer;font-weight:700;font-size:.85rem;font-family:'Orbitron',monospace;letter-spacing:1px;transition:all .2s;box-shadow:0 0 16px rgba(0,212,255,.26)}
+.run-btn:hover{transform:scale(1.05);box-shadow:0 0 26px rgba(0,212,255,.5)}
+.run-btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.submit-btn{background:linear-gradient(135deg,var(--green),#00aa55);color:var(--bg);border:none;padding:.5rem 1.3rem;border-radius:8px;cursor:pointer;font-weight:700;font-size:.85rem;font-family:'Orbitron',monospace;letter-spacing:1px;transition:all .2s;box-shadow:0 0 16px rgba(0,255,136,.26)}
+.submit-btn:hover{transform:scale(1.05)}.submit-btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.output-area{background:#020810;border-top:1px solid rgba(0,212,255,.07);padding:.85rem;font-family:'JetBrains Mono',monospace;font-size:.8rem;min-height:125px;max-height:230px;overflow-y:auto;color:var(--white);flex-shrink:0}
+.out-ok{color:var(--green)}.out-err{color:var(--red)}.out-info{color:var(--muted)}.out-warn{color:var(--yellow)}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(0,212,255,.25);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:5px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.test-result{margin-bottom:4px;padding:3px 8px;border-radius:4px;font-size:.78rem}
+.test-pass{background:rgba(0,255,136,.07);border-left:3px solid var(--green)}
+.test-fail{background:rgba(255,71,87,.07);border-left:3px solid var(--red)}
+
+/* ══ OVERLAYS ══ */
+.overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.84);align-items:center;justify-content:center}
+.overlay.show{display:flex}
+.overlay-card{background:var(--panel);border-radius:16px;padding:2rem;text-align:center;max-width:480px;width:93%;animation:popIn .36s cubic-bezier(.175,.885,.32,1.275);max-height:90vh;overflow-y:auto}
+@keyframes popIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+.overlay-emoji{font-size:3.3rem;margin-bottom:.7rem}
+.overlay-title{font-family:'Orbitron',monospace;font-size:1.55rem;font-weight:900;margin-bottom:.4rem}
+.overlay-title.win{color:var(--green)}.overlay-title.fail{color:var(--red)}
+.overlay-msg{color:var(--muted);margin-bottom:1.1rem;font-size:.9rem;line-height:1.65}
+.overlay-btns{display:flex;gap:.65rem;justify-content:center;flex-wrap:wrap}
+.overlay-btn{padding:.5rem 1.1rem;border-radius:8px;border:none;cursor:pointer;font-weight:700;font-family:'Orbitron',monospace;font-size:.75rem;transition:all .2s}
+.btn-next{background:var(--green);color:var(--bg)}.btn-retry{background:var(--accent2);color:white}
+.btn-menu{background:var(--panel2);color:var(--muted);border:1px solid var(--muted)}.overlay-btn:hover{transform:scale(1.05)}
+.btn-quiz{background:linear-gradient(135deg,var(--purple),#6a11cb);color:white}
+
+/* Error learn */
+.error-learn{background:rgba(155,89,255,.07);border:1px solid rgba(155,89,255,.28);border-radius:10px;padding:.9rem;margin-top:.75rem;text-align:left}
+.error-learn-title{font-family:'Orbitron',monospace;font-size:.7rem;color:var(--purple);letter-spacing:2px;margin-bottom:.5rem;text-transform:uppercase}
+.error-learn-body{font-size:.83rem;line-height:1.7;color:var(--white)}
+.error-learn-body code{background:rgba(0,212,255,.1);color:var(--accent);padding:.1rem .32rem;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:.78rem}
+
+/* ══ QUIZ OVERLAY ══ */
+#quiz-overlay{display:none;position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.92);align-items:center;justify-content:center}
+#quiz-overlay.show{display:flex}
+.quiz-card{background:var(--panel);border:2px solid var(--purple);border-radius:18px;padding:2rem;max-width:500px;width:93%;animation:popIn .36s cubic-bezier(.175,.885,.32,1.275)}
+.quiz-title{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:900;color:var(--purple);margin-bottom:.3rem;text-align:center}
+.quiz-sub{font-size:.82rem;color:var(--muted);text-align:center;margin-bottom:1.4rem}
+.quiz-question{font-size:1rem;font-weight:600;margin-bottom:1.1rem;line-height:1.55;color:var(--white);background:var(--panel2);border-radius:8px;padding:.85rem;border-left:3px solid var(--purple)}
+.quiz-code{font-family:'JetBrains Mono',monospace;font-size:.82rem;color:#b3ffcb;background:#020810;border-radius:6px;padding:.65rem;margin:.5rem 0;white-space:pre-wrap}
+.quiz-options{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:1rem}
+.quiz-opt{background:var(--panel2);border:1px solid rgba(155,89,255,.25);border-radius:8px;padding:.7rem .9rem;cursor:pointer;font-size:.88rem;transition:all .2s;text-align:left;color:var(--white);font-family:'Inter',sans-serif}
+.quiz-opt:hover{border-color:var(--purple);background:rgba(155,89,255,.1)}
+.quiz-opt.correct{border-color:var(--green);background:rgba(0,255,136,.12);color:var(--green)}
+.quiz-opt.wrong{border-color:var(--red);background:rgba(255,71,87,.1);color:var(--red)}
+.quiz-opt:disabled{cursor:not-allowed}
+.quiz-feedback{font-size:.85rem;margin:.5rem 0;min-height:1.4em;font-weight:600;text-align:center}
+.quiz-timer{font-family:'Orbitron',monospace;font-size:.85rem;color:var(--yellow);text-align:center;margin-bottom:.8rem}
+.quiz-timer-bar{height:4px;background:rgba(255,215,0,.15);border-radius:2px;margin-bottom:1rem;overflow:hidden}
+.quiz-timer-fill{height:100%;background:var(--yellow);border-radius:2px;transition:width .1s linear}
+
+/* ══ MEME OVERLAY ══ */
+#meme-overlay{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.88);align-items:center;justify-content:center}
+#meme-overlay.show{display:flex}
+.meme-card{background:var(--panel);border:2px solid var(--accent2);border-radius:18px;padding:2rem;max-width:400px;width:92%;text-align:center;animation:popIn .36s cubic-bezier(.175,.885,.32,1.275)}
+.meme-emoji{font-size:3.8rem;margin-bottom:.45rem;display:block;animation:bounce .9s ease infinite alternate}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-9px)}}
+.meme-tag{display:inline-block;background:rgba(255,107,53,.14);color:var(--accent2);font-size:.68rem;padding:.14rem .42rem;border-radius:4px;font-family:'JetBrains Mono',monospace;margin-bottom:.7rem}
+.meme-text{font-size:1.1rem;font-weight:700;color:var(--white);margin-bottom:.4rem;line-height:1.4}
+.meme-sub{font-size:.83rem;color:var(--muted);margin-bottom:1.2rem;line-height:1.5;white-space:pre-wrap}
+.meme-close{background:var(--accent2);color:white;border:none;padding:.5rem 1.7rem;border-radius:8px;cursor:pointer;font-family:'Orbitron',monospace;font-weight:700;font-size:.78rem;transition:all .2s}
+.meme-close:hover{transform:scale(1.05)}
+
+.xp-gain{position:fixed;top:70px;right:16px;background:var(--green);color:var(--bg);padding:.42rem .9rem;border-radius:50px;font-family:'Orbitron',monospace;font-weight:700;font-size:.92rem;z-index:300;animation:floatUp 1.4s forwards;pointer-events:none}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-70px)}}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--muted);border-radius:3px}
+</style>
+</head>
+<body>
+<div id="stars"></div>
+
+<!-- ══ MENU ══ -->
+<div id="screen-menu" class="screen active">
+  <div style="width:100%;max-width:1100px;margin:0 auto;padding:2rem 1rem">
+    <div class="title-glow">PYTHON QUEST</div>
+    <div class="subtitle">⚡ Реши задачу — пройди уровень ⚡</div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Прогресс</span><span id="prog-count">0 / 11</span></div>
+      <div class="progress-bar-outer"><div class="progress-bar-inner" id="prog-bar" style="width:0%"></div></div>
+    </div>
+    <div class="level-grid" id="level-grid"></div>
+  </div>
+</div>
+
+<!-- ══ GAME ══ -->
+<div id="screen-game" class="screen">
+  <div class="game-header">
+    <button class="back-btn" onclick="goMenu()">← МЕНЮ</button>
+    <span class="task-badge" id="gh-badge">ЗАДАЧА</span>
+    <span class="task-title-h" id="gh-title"></span>
+    <div class="lives" id="lives-display" onclick="showQuizForLives()" title="Нет жизней? Нажми чтобы пройти тест!">❤️❤️❤️</div>
+  </div>
+  <div class="game-body">
+    <!-- Left: task -->
+    <div class="task-panel">
+      <div><div class="section-label">📋 Условие</div><div class="task-desc-box" id="task-desc"></div></div>
+      <div><div class="section-label">📥 Примеры</div><div class="io-examples" id="io-examples"></div></div>
+      <div>
+        <button class="hint-btn" onclick="toggleHint()">💡 Подсказка (-1 ❤️)</button>
+        <div class="hint-box" id="hint-box"></div>
+      </div>
+    </div>
+    <!-- Right: code -->
+    <div class="code-panel">
+      <div class="editor-header">
+        <div class="editor-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+        <span class="file-name">solution.py</span>
+        <button class="voice-btn" id="voice-btn" onclick="toggleVoice()" title="Диктуй код голосом!">
+          <div class="mic-dot"></div><span id="voice-label">🎤 Голос</span>
+        </button>
+      </div>
+      <div class="voice-status" id="voice-status">
+        <span>🎙 Слушаю:</span>
+        <span class="voice-transcript" id="voice-transcript">...</span>
+      </div>
+      <textarea id="code-editor" spellcheck="false" placeholder="# Напиши решение здесь...&#10;# или нажми 🎤 Голос и диктуй!&#10;n = int(input())&#10;"></textarea>
+      <div class="run-row">
+        <button class="run-btn" id="run-btn" onclick="runCode()">▶ ЗАПУСК</button>
+        <button class="submit-btn" id="submit-btn" onclick="submitCode()">✓ СДАТЬ</button>
+        <span style="font-size:.68rem;color:var(--muted);font-family:'JetBrains Mono',monospace">строгая AI-проверка</span>
+      </div>
+      <div class="output-area" id="output-area">
+        <span class="out-info">// Нажми ▶ ЗАПУСК — AI выполнит код пошагово</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WIN -->
+<div class="overlay" id="overlay-win">
+  <div class="overlay-card" style="border:2px solid var(--green)">
+    <div class="overlay-emoji">🎉</div>
+    <div class="overlay-title win">ЗАДАЧА РЕШЕНА!</div>
+    <div class="overlay-msg" id="win-msg"></div>
+    <div class="overlay-btns">
+      <button class="overlay-btn btn-next" onclick="nextLevel()">→ СЛЕДУЮЩИЙ</button>
+      <button class="overlay-btn btn-menu" onclick="closeOverlay()">☰ МЕНЮ</button>
+    </div>
+  </div>
+</div>
+
+<!-- FAIL -->
+<div class="overlay" id="overlay-fail">
+  <div class="overlay-card" style="border:2px solid var(--red)">
+    <div class="overlay-emoji" id="fail-emoji">💀</div>
+    <div class="overlay-title fail">НЕВЕРНО!</div>
+    <div class="overlay-msg" id="fail-msg"></div>
+    <div class="error-learn" id="error-learn" style="display:none">
+      <div class="error-learn-title">🧠 Учимся на ошибках</div>
+      <div class="error-learn-body" id="error-learn-body"></div>
+    </div>
+    <br>
+    <div class="overlay-btns" id="fail-btns">
+      <button class="overlay-btn btn-retry" onclick="closeOverlay()">↺ ПОПРОБОВАТЬ</button>
+      <button class="overlay-btn btn-quiz" id="btn-quiz-life" onclick="startQuizForLife()" style="display:none">💜 ТЕСТ за ❤️</button>
+      <button class="overlay-btn btn-menu" onclick="goMenu()">☰ МЕНЮ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ QUIZ OVERLAY ══ -->
+<div id="quiz-overlay">
+  <div class="quiz-card">
+    <div class="quiz-title">⚡ БЫСТРЫЙ ТЕСТ</div>
+    <div class="quiz-sub" id="quiz-sub">Ответь правильно — верни ❤️!</div>
+    <div class="quiz-timer-bar"><div class="quiz-timer-fill" id="quiz-timer-fill" style="width:100%"></div></div>
+    <div class="quiz-timer" id="quiz-timer">15</div>
+    <div class="quiz-question" id="quiz-question"></div>
+    <div class="quiz-options" id="quiz-options"></div>
+    <div class="quiz-feedback" id="quiz-feedback"></div>
+  </div>
+</div>
+
+<!-- ══ MEME OVERLAY ══ -->
+<div id="meme-overlay">
+  <div class="meme-card">
+    <span class="meme-tag" id="meme-tag">#it</span>
+    <span class="meme-emoji" id="meme-emoji">😂</span>
+    <div class="meme-text" id="meme-text"></div>
+    <div class="meme-sub" id="meme-sub"></div>
+    <button class="meme-close" onclick="closeMeme()">ЗАКРЫТЬ ✕</button>
+  </div>
+</div>
+
+<script>
+// ══ STARS ══
+const starsEl=document.getElementById('stars');
+for(let i=0;i<130;i++){const s=document.createElement('div');s.className='star';const sz=Math.random()*2.3+.4;s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-duration:${2+Math.random()*5}s;animation-delay:${Math.random()*5}s;opacity:${Math.random()*.5+.1}`;starsEl.appendChild(s)}
+
+// ══ MEMES ══
+const MEMES=[
+  {emoji:"😤",tag:"#leetcode",text:"Решил задачу за 2 часа...",sub:"Увидел чужое решение.\n3 строки."},
+  {emoji:"🤡",tag:"#startup",text:"Наш стартап — как Facebook, только лучше",sub:"(у нас 0 пользователей, зато питч-дек на 40 слайдов)"},
+  {emoji:"😭",tag:"#bugs",text:"Это не баг, это фича",sub:"— каждый разраб в 3 ночи перед дедлайном"},
+  {emoji:"🧠",tag:"#interview",text:"Собеседование: инвертируй бинарное дерево",sub:"Работа: подвинь кнопку на 2px влево"},
+  {emoji:"🔥",tag:"#prod",text:"Код в продакшене работает?",sub:"НЕ ТРОГАЙ.\nПусть живёт вечно."},
+  {emoji:"💀",tag:"#python",text:"n = int(input())\nwhile True:\n    print(n)",sub:"Ой.\nOY.\nO̲Y̲."},
+  {emoji:"🚀",tag:"#mvp",text:"MVP готов! Релизим?",sub:"MVP: кнопка 'Купить' → ведёт в WhatsApp"},
+  {emoji:"😅",tag:"#git",text:"git commit -m 'fix'\ngit commit -m 'fix2'\ngit commit -m 'please'\ngit commit -m 'ААААА'",sub:"История коммитов как дневник боли"},
+  {emoji:"🤯",tag:"#recursion",text:"Чтобы понять рекурсию...",sub:"...нужно сначала понять рекурсию.\n...нужно сначала понять рекурсию.\n...нужно сначала понять рекурс..."},
+  {emoji:"😎",tag:"#10x",text:"10x-разработчик написал 10 строк",sub:"Они положили 10 серверов."},
+  {emoji:"🐛",tag:"#debugging",text:"Нашёл баг. Починил баг.\nПоявилось 3 новых бага.",sub:"Это называется прогресс."},
+  {emoji:"☕",tag:"#coffee",text:"Python без кофе",sub:"= i += 0\n\n...навсегда."},
+];
+let memeIdx=0,pendingMemeCb=null;
+const shuffled=[...MEMES].sort(()=>Math.random()-.5);
+function showMeme(cb){
+  const m=shuffled[memeIdx%shuffled.length];memeIdx++;
+  document.getElementById('meme-tag').textContent=m.tag;
+  document.getElementById('meme-emoji').textContent=m.emoji;
+  document.getElementById('meme-text').textContent=m.text;
+  document.getElementById('meme-sub').textContent=m.sub;
+  document.getElementById('meme-overlay').classList.add('show');
+  pendingMemeCb=cb||null;
+}
+function closeMeme(){document.getElementById('meme-overlay').classList.remove('show');if(pendingMemeCb){const cb=pendingMemeCb;pendingMemeCb=null;cb()}}
+
+// ══ QUIZ DATA — lots of varied questions per topic ══
+const QUIZ_BANK = {
+  while:[
+    {q:"Что выведет код?\n```\ni = 1\nwhile i * i <= 9:\n    print(i * i)\n    i += 1\n```",opts:["1\n4\n9","1\n4\n9\n16","0\n1\n4","Ошибка"],ans:0,exp:"i идёт 1→2→3, выводит 1,4,9. При i=4: 16>9, цикл стоп."},
+    {q:"Код зависнет навсегда?",opts:["Нет, выведет 5 чисел","Да — i не меняется в теле","Нет, выйдет через break","Да — условие всегда False"],ans:1,code:"i = 1\nwhile i < 6:\n    print(i)",exp:"i не увеличивается → бесконечный цикл!"},
+    {q:"Что нужно добавить в конец цикла чтобы он завершился?\n```\ni = 0\nwhile i < 5:\n    print(i)\n```",opts:["break","i -= 1","i += 1","continue"],ans:2,exp:"i += 1 увеличивает счётчик, цикл завершится при i=5"},
+    {q:"Сколько раз выполнится тело цикла?\n```\nn = 16\ni = 1\nwhile i * i <= n:\n    i += 1\n```",opts:["3","4","5","16"],ans:1,exp:"i: 1,2,3,4 → 4 итерации (при i=5: 25>16)"},
+    {q:"Минимальный делитель числа 15 отличный от 1?",opts:["1","3","5","15"],ans:1,exp:"15 = 3×5, первый делитель больше 1 — это 3"},
+    {q:"Что выведет: `p=1; while p<=10: p*=2; print(p)`?",opts:["8","16","2","10"],ans:1,exp:"p: 1→2→4→8→16. При p=16: 16>10, выход. Выводит 16"},
+    {q:"Как правильно найти наименьший k, что 2^k >= N без **?",opts:["k=log(N,2)","k=0;p=1;while p<N:p*=2;k+=1","k=0;while 2<N:k+=1","k=N//2"],ans:1,exp:"Умножаем p на 2, считаем шаги до достижения N"},
+  ],
+  fib:[
+    {q:"Каково 6-е число Фибоначчи? (φ0=0, φ1=1, ...)",opts:["5","8","13","6"],ans:1,exp:"0,1,1,2,3,5,8 — φ6=8"},
+    {q:"Что после строки `a,b=0,1` нужно повторить n-1 раз чтобы получить φn?",opts:["a,b=b,a","a,b=b,a+b","a=a+b","b=a+b"],ans:1,exp:"Пара (a,b) сдвигается: новый b = старый a+b"},
+    {q:"Является ли 10 числом Фибоначчи?",opts:["Да","Нет"],ans:1,exp:"Ряд: 1,1,2,3,5,8,13... — 10 не входит"},
+    {q:"φ10 = ?",opts:["34","55","44","89"],ans:1,exp:"0,1,1,2,3,5,8,13,21,34,55 — φ10=55"},
+    {q:"Какой порядковый номер числа 8 в ряду Фибоначчи?",opts:["5","6","7","8"],ans:1,exp:"φ0=0,φ1=1,φ2=1,φ3=2,φ4=3,φ5=5,φ6=8 → номер 6"},
+  ],
+  greedy:[
+    {q:"Почему в задаче Раздвоитель делить на 2 лучше чем вычитать 1?",opts:["Меньше операций","Деление быстрее","Команд меньше в среднем","Нельзя вычитать"],ans:2,exp:"Деление на 2 уменьшает число вдвое → нужно меньше шагов"},
+    {q:"Если n=6 и B=1, первая команда?",opts:["-1",":2","Ошибка","Обе одинаково"],ans:1,exp:"6 чётное, 6//2=3 >= 1 → выгоднее делить: 6→3→2→1"},
+    {q:"Когда нельзя применить команду ':2'?",opts:["Если n нечётное","Если n < B","Если n//2 < B","Оба первых"],ans:3,exp:"Нельзя: нечётное OR результат деления будет меньше B"},
+  ],
+  bfs:[
+    {q:"Почему BFS гарантирует минимальное число операций для Водолея?",opts:["Он быстрее DFS","Обходит в ширину — сначала короткие пути","Использует меньше памяти","Проверяет все состояния"],ans:1,exp:"BFS находит кратчайший путь — сначала проверяет пути длиной 1, потом 2, и т.д."},
+    {q:"Сколько операций есть у Водолея?",opts:["4","5","6","8"],ans:2,exp:">A, >B, A>, B>, A>B, B>A — итого 6 операций"},
+    {q:"Если НОД(A,B) не делит N, то задача?",opts:["Всегда решаема","Impossible","Зависит от A","Нужно больше операций"],ans:1,exp:"N достижимо только если НОД(A,B) делит N. Иначе — Impossible"},
+  ],
+};
+
+// ══ TASKS ══
+const TASKS=[
+  {id:"113",title:"Список квадратов",tag:"while",tagClass:"tag-while",
+   desc:`Выведите все точные квадраты натуральных чисел, не превосходящие данного числа N.\n\nВходные данные: одно целое число N.\nВыходные данные: квадраты (1, 4, 9, ...) каждый на новой строке.`,
+   examples:[{input:"15",output:"1\n4\n9"}],
+   hint:"Используй цикл while с переменной i = 1. Проверяй условие i*i <= N. Внутри цикла выводи i*i и увеличивай i на 1.",
+   tests:[{input:"15",output:"1\n4\n9"},{input:"1",output:"1"},{input:"100",output:"1\n4\n9\n16\n25\n36\n49\n64\n81\n100"},{input:"0",output:""}]},
+  {id:"3058",title:"Минимальный делитель",tag:"while",tagClass:"tag-while",
+   desc:`Дано целое число N (2 ≤ N ≤ 1000). Выведите его наименьший натуральный делитель, отличный от 1.`,
+   examples:[{input:"15",output:"3"}],
+   hint:"Перебирай числа i от 2 до N. Первое i где N % i == 0 — это ответ. Используй break.",
+   tests:[{input:"15",output:"3"},{input:"2",output:"2"},{input:"100",output:"2"},{input:"97",output:"97"}]},
+  {id:"3059",title:"Список степеней двойки",tag:"while",tagClass:"tag-while",
+   desc:`По данному числу N распечатайте все целые степени двойки, не превосходящие N.\n\n⚠️ Нельзя использовать оператор **`,
+   examples:[{input:"50",output:"1 2 4 8 16 32"}],
+   hint:"Начни с p = 1. Пока p <= N: добавляй в список, p = p * 2.",
+   tests:[{input:"50",output:"1 2 4 8 16 32"},{input:"1",output:"1"},{input:"8",output:"1 2 4 8"},{input:"100",output:"1 2 4 8 16 32 64"}]},
+  {id:"3060",title:"Точная степень двойки",tag:"while",tagClass:"tag-while",
+   desc:`Дано натуральное число N. Выведите YES, если N является точной степенью двойки, или NO.\n\n⚠️ Нельзя использовать оператор **`,
+   examples:[{input:"4",output:"YES"},{input:"5",output:"NO"}],
+   hint:"Начни с p = 1, умножай на 2 пока p < N. Если p == N — YES, иначе NO.",
+   tests:[{input:"1",output:"YES"},{input:"4",output:"YES"},{input:"5",output:"NO"},{input:"64",output:"YES"},{input:"100",output:"NO"}]},
+  {id:"3061",title:"Двоичный логарифм",tag:"while",tagClass:"tag-while",
+   desc:`По данному натуральному числу N выведите наименьшее целое k такое, что 2^k ≥ N.\n\n⚠️ Нельзя использовать оператор **`,
+   examples:[{input:"7",output:"3"}],
+   hint:"k=0, p=1. Пока p<N: p=p*2, k+=1. Вывести k.",
+   tests:[{input:"7",output:"3"},{input:"1",output:"0"},{input:"8",output:"3"},{input:"9",output:"4"}]},
+  {id:"3062",title:"Утренняя пробежка",tag:"while",tagClass:"tag-while",
+   desc:`Спортсмен бежит x км, каждый день +10%.\nНа какой день пробег ≥ y км?\n\nВводные данные: x и y, каждое на своей строке.`,
+   examples:[{input:"10\n20",output:"9"}],
+   hint:"day=1, cur=x. Пока cur<y: cur*=1.1, day+=1.",
+   tests:[{input:"10\n20",output:"9"},{input:"5\n5",output:"1"},{input:"1\n2",output:"8"}]},
+  {id:"3063",title:"Банковские проценты",tag:"while",tagClass:"tag-while",
+   desc:`Вклад x рублей, +p% в год, дробь отбрасывается.\nЧерез сколько лет ≥ y рублей?\n\nВходные данные: x, p, y — каждое на своей строке.`,
+   examples:[{input:"100\n10\n200",output:"8"}],
+   hint:"amount=x, years=0. Пока amount<y: amount=int(amount*(1+p/100)), years+=1.",
+   tests:[{input:"100\n10\n200",output:"8"},{input:"1000\n5\n2000",output:"15"},{input:"100\n100\n100",output:"0"}]},
+  {id:"3074",title:"Числа Фибоначчи",tag:"fib",tagClass:"tag-fib",
+   desc:`φ0=0, φ1=1, φn=φn-1+φn-2.\nПо данному n определите n-е число Фибоначчи.`,
+   examples:[{input:"6",output:"8"}],
+   hint:"a=0, b=1. Цикл от 2 до n: a,b=b,a+b. Вывести b.",
+   tests:[{input:"6",output:"8"},{input:"0",output:"0"},{input:"1",output:"1"},{input:"10",output:"55"}]},
+  {id:"3075",title:"Номер числа Фибоначчи",tag:"fib",tagClass:"tag-fib",
+   desc:`Дано A>1. Найти порядковый номер в ряду Фибоначчи или -1.`,
+   examples:[{input:"8",output:"6"},{input:"10",output:"-1"}],
+   hint:"a=0,b=1,idx=1. Пока b<A: a,b=b,a+b, idx+=1. Если b==A → idx, иначе -1.",
+   tests:[{input:"8",output:"6"},{input:"10",output:"-1"},{input:"2",output:"3"},{input:"1000",output:"-1"}]},
+  {id:"3076",title:"Исполнитель Раздвоитель",tag:"greedy",tagClass:"tag-greedy",
+   desc:`Преобразовать A в B минимальным числом команд:\n• "-1" — вычесть 1\n• ":2" — разделить на 2 (только если чётное)\n\nВходные данные: A и B (A>B), каждое на своей строке.`,
+   examples:[{input:"179\n20",output:"-1\n:2\n-1\n:2\n:2\n-1\n-1"}],
+   hint:"Жадный: если n чётное И n//2>=B → :2, иначе → -1.",
+   tests:[{input:"179\n20",output:"-1\n:2\n-1\n:2\n:2\n-1\n-1"},{input:"10\n1",output:":2\n:2\n-1\n:2\n-1"},{input:"4\n1",output:":2\n-1\n:2"}]},
+  {id:"3082",title:"Исполнитель Водолей",tag:"bfs",tagClass:"tag-bfs",
+   desc:`Два сосуда A и B литров. Операции: >A >B (наполнить), A> B> (вылить), A>B B>A (перелить).\nПолучить N литров в одном или вывести "Impossible".\n\nВходные данные: A, B, N — каждое на своей строке.`,
+   examples:[{input:"3\n5\n1",output:">A\nA>B\n>A\nA>B"},{input:"3\n5\n6",output:"Impossible"}],
+   hint:"BFS! Состояние=(вода_A, вода_B). Начало(0,0). Цель: одно из чисел=N.",
+   tests:[{input:"3\n5\n1",output:">A\nA>B\n>A\nA>B"},{input:"3\n5\n6",output:"Impossible"},{input:"3\n5\n3",output:">A"}]},
+];
+
+// ══ STATE ══
+let solved=JSON.parse(localStorage.getItem('pq_solved')||'[]');
+let currentTaskIdx=0,lives=3,hintUsed=false;
+
+// ══ VOICE ══
+let recognition=null,isListening=false;
+function initVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('Голосовой ввод не поддерживается в этом браузере. Попробуй Chrome.');return null}
+  const r=new SR();
+  r.lang='ru-RU';r.continuous=true;r.interimResults=true;
+  r.onresult=e=>{
+    let interim='',final='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal)final+=e.results[i][0].transcript;
+      else interim+=e.results[i][0].transcript;
+    }
+    document.getElementById('voice-transcript').textContent=interim||final||'...';
+    if(final) convertVoiceToCode(final);
+  };
+  r.onerror=e=>{stopVoice();if(e.error!=='no-speech')setOutput(`<span class="out-err">Голос: ошибка — ${e.error}</span>`)};
+  r.onend=()=>{if(isListening)r.start()}; // keep alive
+  return r;
+}
+
+async function convertVoiceToCode(transcript){
+  // Use Claude to convert spoken Python description to actual code
+  try{
+    const sys=`Ты — переводчик голосового ввода в Python-код. Человек диктует Python-код вслух на русском языке.
+Твоя задача: преобразовать речь в корректный Python 3 код.
+Правила:
+- "энтер" или "новая строка" → перенос строки
+- "отступ" или "таб" → 4 пробела  
+- "пока" → while
+- "если" → if
+- "иначе" → else
+- "для" / "цикл для" → for
+- "в диапазоне" → in range
+- "принт" / "вывести" → print
+- "инпут" / "ввод" → input
+- "инт" → int
+- "флоат" → float
+- "равно" / "присвоить" → =
+- "плюс" → +, "минус" → -, "умножить" → *, "разделить" → //
+- "меньше или равно" → <=, "больше или равно" → >=
+- "не равно" → !=
+- добавь код к существующему (не стирай его), если это продолжение
+Верни ТОЛЬКО Python-код, без объяснений, без markdown-блоков.`;
+    const current=document.getElementById('code-editor').value;
+    const usr=`Текущий код в редакторе:\n${current||'(пусто)'}\n\nЧеловек продиктовал: "${transcript}"\n\nДобавь или замени код согласно диктовке.`;
+    const res=await callClaude(sys,usr);
+    const clean=res.replace(/```python\n?/g,'').replace(/```\n?/g,'').trim();
+    document.getElementById('code-editor').value=clean;
+    document.getElementById('voice-transcript').textContent='✓ Добавлено в редактор';
+  }catch(_){}
+}
+
+function toggleVoice(){
+  if(!isListening){
+    if(!recognition) recognition=initVoice();
+    if(!recognition) return;
+    recognition.start();
+    isListening=true;
+    document.getElementById('voice-btn').classList.add('listening');
+    document.getElementById('voice-label').textContent='■ Стоп';
+    document.getElementById('voice-status').classList.add('show');
+    document.getElementById('voice-transcript').textContent='Слушаю...';
+  }else stopVoice();
+}
+function stopVoice(){
+  if(recognition)try{recognition.stop()}catch(_){}
+  isListening=false;
+  document.getElementById('voice-btn').classList.remove('listening');
+  document.getElementById('voice-label').textContent='🎤 Голос';
+  document.getElementById('voice-status').classList.remove('show');
+}
+
+// ══ CLAUDE API ══
+async function callClaude(system,user){
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1500,system,messages:[{role:"user",content:user}]})});
+  if(!r.ok)throw new Error(`HTTP ${r.status}`);
+  const d=await r.json();return d.content?.[0]?.text||'';
+}
+
+// ══ RUN ══
+async function runCode(){
+  const code=document.getElementById('code-editor').value.trim();
+  const task=TASKS[currentTaskIdx];
+  if(!code){setOutput('<span class="out-err">// Код пустой!</span>');return}
+  setLoading(true);
+  setOutput('<span class="out-info"><span class="spinner"></span> Выполняю код пошагово...</span>');
+  try{
+    const sys=`Ты — строжайший интерпретатор Python 3.
+ПРАВИЛА:
+1. Выполни код БУКВАЛЬНО, шаг за шагом, как настоящий Python. Не угадывай намерения автора.
+2. Если в коде бесконечный цикл (счётчик не изменяется внутри цикла) — НЕ запускай. Сразу пиши: ERROR: InfiniteLoop — опиши что именно не меняется.
+3. Если код упадёт с исключением — пиши ERROR: ТипОшибки: описание.
+4. Верни ТОЛЬКО то что напечатает программа в stdout. Никаких объяснений.`;
+    const res=await callClaude(sys,`КОД:\n${code}\n\nSTDIN:\n${task.examples[0].input}\n\nВерни только stdout.`);
+    const t=res.trim();
+    if(t.startsWith("ERROR:")){setOutput(`<span class="out-err">❌ ${t}</span>`)}
+    else{
+      const exp=task.examples[0].output.trim();const match=t===exp;
+      setOutput(`<span class="out-ok">$ Вывод:\n${t||'(пусто)'}</span>\n<span style="display:block;margin-top:5px" class="${match?'out-ok':'out-warn'}">${match?'✓ Совпадает с ожидаемым!':'⚠ Ожидалось:\n'+exp}</span>`);
+    }
+  }catch(e){setOutput(`<span class="out-err">❌ ${e.message}</span>`)}
+  setLoading(false);
+}
+
+// ══ SUBMIT ══
+async function submitCode(){
+  const code=document.getElementById('code-editor').value.trim();
+  const task=TASKS[currentTaskIdx];
+  if(!code){setOutput('<span class="out-err">// Напиши код!</span>');return}
+  setLoading(true);
+  setOutput('<span class="out-info"><span class="spinner"></span> Строгая проверка по всем тестам...</span>');
+  try{
+    const testsBlock=task.tests.map((t,i)=>`ТЕСТ ${i+1}:\nВход:\n${t.input}\nОжидаемый вывод:\n${t.output}`).join('\n\n---\n\n');
+    const sys=`Ты — безжалостный автоматический тестировщик Python 3.
+СТРОГИЕ ПРАВИЛА:
+1. Выполняй код ТОЧНО как Python интерпретатор. Не исправляй, не угадывай.
+2. Если счётчик цикла не обновляется в теле → FAIL с "InfiniteLoop: переменная X не изменяется".
+3. Сравнивай вывод построчно и посимвольно. Игнорируй только trailing whitespace.
+4. Формат ответа — ТОЛЬКО строки PASS/FAIL, больше ничего.`;
+    const usr=`КОД:\n\`\`\`python\n${code}\n\`\`\`\n\n${testsBlock}\n\nДля каждого теста:\nPASS тест N\nили\nFAIL тест N | получено: <вывод или ошибка> | ожидалось: <ожидаемый>`;
+    const res=await callClaude(sys,usr);
+    const lines=res.trim().split('\n').filter(l=>l.trim());
+    let allPassed=true,passCount=0,failLine='',html='';
+    for(const line of lines){
+      const t=line.trim();
+      if(t.startsWith('PASS')){passCount++;html+=`<div class="test-result test-pass">✓ ${t}</div>`}
+      else if(t.startsWith('FAIL')){allPassed=false;html+=`<div class="test-result test-fail">✗ ${t}</div>`;if(!failLine)failLine=t}
+    }
+    if(!html)html=`<span class="out-warn">${res}</span>`;
+    setOutput(html);
+
+    if(allPassed&&passCount>0){
+      if(!solved.includes(task.id)){solved.push(task.id);localStorage.setItem('pq_solved',JSON.stringify(solved))}
+      showXP();
+      setTimeout(()=>showMeme(()=>{
+        document.getElementById('win-msg').textContent=`✓ Все ${passCount} тестов пройдены! Задача #${task.id} решена!`;
+        document.getElementById('overlay-win').classList.add('show');
+      }),400);
+    }else if(!allPassed){
+      lives=Math.max(0,lives-1);updateLives();
+      const errDetail=failLine.replace(/^FAIL тест \d+\s*\|\s*/,'');
+      let learnHtml='';
+      try{
+        const explSys=`Ты — добрый наставник Python. Объясни ошибку кратко (2-4 предложения), укажи строку кода, предложи минимальное исправление. Используй <code> для кода. Отвечай на русском.`;
+        learnHtml=await callClaude(explSys,`Код:\n${code}\n\nОшибка: ${errDetail}\n\nОбъясни и как исправить.`);
+      }catch(_){}
+      setTimeout(()=>{
+        const emojis=['😵','🤦','😤','💩','🙃','😬'];
+        document.getElementById('fail-emoji').textContent=emojis[Math.floor(Math.random()*emojis.length)];
+        document.getElementById('fail-msg').textContent=errDetail||'Проверь логику решения.';
+        const lb=document.getElementById('error-learn');
+        const lbody=document.getElementById('error-learn-body');
+        if(learnHtml){lb.style.display='block';lbody.innerHTML=learnHtml}else lb.style.display='none';
+        const btnQuiz=document.getElementById('btn-quiz-life');
+        btnQuiz.style.display=lives<3?'inline-block':'none';
+        document.getElementById('overlay-fail').classList.add('show');
+      },550);
+    }
+  }catch(e){setOutput(`<span class="out-err">❌ API: ${e.message}</span>`)}
+  setLoading(false);
+}
+
+// ══ QUIZ ══
+let quizTimer=null,quizSeconds=15,currentQuiz=null,quizForLife=false;
+
+function getQuizForTask(){
+  const tag=TASKS[currentTaskIdx].tag;
+  const pool=QUIZ_BANK[tag]||QUIZ_BANK.while;
+  // Shuffle and pick a random question
+  const shuffledPool=[...pool].sort(()=>Math.random()-.5);
+  return shuffledPool[0];
+}
+
+function showQuizForLives(){
+  if(lives>=3)return;
+  startQuizForLife();
+}
+
+function startQuizForLife(){
+  closeOverlay();
+  quizForLife=true;
+  const q=getQuizForTask();
+  currentQuiz=q;
+  renderQuiz(q,"Ответь правильно — верни ❤️!");
+}
+
+function renderQuiz(q,subText){
+  document.getElementById('quiz-sub').textContent=subText;
+  const questionEl=document.getElementById('quiz-question');
+  // Render question with optional code block
+  let qhtml=q.q.replace(/```\n?([\s\S]*?)```/g,'<div class="quiz-code">$1</div>');
+  if(q.code) qhtml+=`<div class="quiz-code">${q.code}</div>`;
+  questionEl.innerHTML=qhtml;
+  const optsEl=document.getElementById('quiz-options');
+  optsEl.innerHTML='';
+  const shuffledOpts=[...q.opts.map((o,i)=>({text:o,origIdx:i}))].sort(()=>Math.random()-.5);
+  shuffledOpts.forEach(({text,origIdx})=>{
+    const btn=document.createElement('button');
+    btn.className='quiz-opt';
+    btn.textContent=text;
+    btn.onclick=()=>answerQuiz(origIdx,q,btn,optsEl);
+    optsEl.appendChild(btn);
+  });
+  document.getElementById('quiz-feedback').textContent='';
+  document.getElementById('quiz-overlay').classList.add('show');
+  startQuizTimer();
+}
+
+function startQuizTimer(){
+  clearInterval(quizTimer);quizSeconds=15;
+  const fill=document.getElementById('quiz-timer-fill');
+  const label=document.getElementById('quiz-timer');
+  label.textContent=quizSeconds;fill.style.width='100%';
+  fill.style.background='var(--yellow)';
+  quizTimer=setInterval(()=>{
+    quizSeconds--;
+    label.textContent=quizSeconds;
+    fill.style.width=(quizSeconds/15*100)+'%';
+    if(quizSeconds<=5)fill.style.background='var(--red)';
+    if(quizSeconds<=0){clearInterval(quizTimer);timeoutQuiz()}
+  },1000);
+}
+
+function timeoutQuiz(){
+  document.getElementById('quiz-feedback').innerHTML='<span style="color:var(--red)">⏰ Время вышло! Попробуй снова.</span>';
+  document.getElementById('quiz-options').querySelectorAll('.quiz-opt').forEach(b=>b.disabled=true);
+  setTimeout(()=>closeQuiz(false),2000);
+}
+
+function answerQuiz(chosen,q,btn,optsEl){
+  clearInterval(quizTimer);
+  const correct=chosen===q.ans;
+  // Mark all buttons
+  optsEl.querySelectorAll('.quiz-opt').forEach((b,i)=>{
+    b.disabled=true;
+    // find original index
+  });
+  btn.classList.add(correct?'correct':'wrong');
+  // Find correct button and mark it
+  const allBtns=optsEl.querySelectorAll('.quiz-opt');
+  allBtns.forEach(b=>{if(b.textContent===q.opts[q.ans])b.classList.add('correct')});
+  
+  const fb=document.getElementById('quiz-feedback');
+  if(correct){
+    fb.innerHTML=`<span style="color:var(--green)">✓ Правильно! ${q.exp}</span>`;
+    setTimeout(()=>closeQuiz(true),2200);
+  }else{
+    fb.innerHTML=`<span style="color:var(--red)">✗ Неверно. ${q.exp}</span>`;
+    setTimeout(()=>closeQuiz(false),2500);
+  }
+}
+
+function closeQuiz(success){
+  document.getElementById('quiz-overlay').classList.remove('show');
+  clearInterval(quizTimer);
+  if(success&&quizForLife){
+    lives=Math.min(3,lives+1);updateLives();
+    showXP();
+    const el=document.createElement('div');el.className='xp-gain';el.style.background='var(--purple)';el.textContent='+1 ❤️ Восстановлено!';
+    document.body.appendChild(el);setTimeout(()=>el.remove(),1500);
+  }
+  quizForLife=false;
+}
+
+// ══ UI HELPERS ══
+function setLoading(v){document.getElementById('run-btn').disabled=v;document.getElementById('submit-btn').disabled=v}
+function setOutput(html){document.getElementById('output-area').innerHTML=html}
+function updateLives(){
+  const e=['💀','🖤','❤️🖤','❤️❤️🖤','❤️❤️❤️'];
+  // simpler:
+  let h='';for(let i=0;i<3;i++)h+=i<lives?'❤️':'🖤';
+  document.getElementById('lives-display').innerHTML=h;
+}
+function showXP(){const el=document.createElement('div');el.className='xp-gain';el.textContent='+100 XP 🎉';document.body.appendChild(el);setTimeout(()=>el.remove(),1500)}
+function toggleHint(){if(!hintUsed){hintUsed=true;lives=Math.max(0,lives-1);updateLives()}document.getElementById('hint-box').classList.toggle('show')}
+function closeOverlay(){document.getElementById('overlay-win').classList.remove('show');document.getElementById('overlay-fail').classList.remove('show')}
+function nextLevel(){closeOverlay();const n=currentTaskIdx+1;if(n<TASKS.length)startLevel(n);else goMenu()}
+function goMenu(){stopVoice();closeOverlay();renderMenu();showScreen('menu')}
+function showScreen(n){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+n).classList.add('active')}
+
+function renderMenu(){
+  const grid=document.getElementById('level-grid');grid.innerHTML='';
+  TASKS.forEach((t,i)=>{
+    const isSolved=solved.includes(t.id);
+    const card=document.createElement('div');card.className=`level-card ${isSolved?'solved':''}`;
+    card.innerHTML=`${isSolved?'<span class="check-icon">✓</span>':''}<div class="level-num">ЗАДАЧА #${t.id}</div><div class="level-title">${t.title}</div><span class="level-tag ${t.tagClass}">${t.tag}</span>`;
+    card.onclick=()=>startLevel(i);grid.appendChild(card);
+  });
+  const pct=Math.round(solved.length/TASKS.length*100);
+  document.getElementById('prog-bar').style.width=pct+'%';
+  document.getElementById('prog-count').textContent=`${solved.length} / ${TASKS.length}`;
+}
+
+function startLevel(idx){
+  currentTaskIdx=idx;lives=3;hintUsed=false;stopVoice();
+  const task=TASKS[idx];
+  document.getElementById('gh-badge').textContent=`ЗАДАЧА #${task.id}`;
+  document.getElementById('gh-title').textContent=task.title;
+  document.getElementById('task-desc').textContent=task.desc;
+  document.getElementById('hint-box').textContent=task.hint;
+  document.getElementById('hint-box').classList.remove('show');
+  document.getElementById('code-editor').value='';
+  setOutput('<span class="out-info">// Нажми ▶ ЗАПУСК или 🎤 Голос — надиктуй код!</span>');
+  updateLives();
+  const exDiv=document.getElementById('io-examples');exDiv.innerHTML='';
+  task.examples.forEach(ex=>{exDiv.innerHTML+=`<div class="io-box input-box"><div class="label">Ввод</div><pre>${ex.input}</pre></div><div class="io-box output-box"><div class="label">Вывод</div><pre>${ex.output}</pre></div>`});
+  showScreen('game');
+  if(idx>0&&idx%3===0)setTimeout(()=>showMeme(null),400);
+}
+
+document.getElementById('code-editor').addEventListener('keydown',function(e){
+  if(e.key==='Tab'){e.preventDefault();const s=this.selectionStart;this.value=this.value.substring(0,s)+'    '+this.value.substring(this.selectionEnd);this.selectionStart=this.selectionEnd=s+4}
+});
+
+renderMenu();
+</script>
+</body>
+</html>
